@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Sala — 5º PEL / 2ª CIA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --panel: #13161e;
+    --border: #1e2330;
+    --accent: #1a6cff;
+    --accent2: #00d4ff;
+    --present-bg: #0a2918;
+    --present-border: #14a352;
+    --qto-bg: #1f1600;
+    --qto-border: #e09a00;
+    --absent-bg: #1e0707;
+    --absent-border: #c42b2b;
+    --xerife-bg: #001f4d;
+    --xerife-border: #1a6cff;
+    --text: #c8d0e0;
+    --text-dim: #5a6478;
+    --text-bright: #e8edf8;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Barlow Condensed', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; padding: 16px; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .title-main { font-size: 22px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; color: var(--text-bright); }
+  .title-sub  { font-family: var(--mono); font-size: 11px; color: var(--text-dim); letter-spacing: 2px; margin-top: 3px; }
+  .clock-block { font-family: var(--mono); font-size: 26px; color: var(--accent2); letter-spacing: 2px; text-align: right; }
+  .clock-date  { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; text-align: right; }
+
+  /* CONTROLS */
+  .controls { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .meta-input {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text-bright);
+    font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 4px; outline: none;
+  }
+  .meta-input:focus { border-color: var(--accent); }
+  .meta-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--text-dim); text-transform: uppercase; align-self: center; }
+
+  /* COUNTERS */
+  .counters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .counter { flex: 1; min-width: 80px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; align-items: center; }
+  .counter-num { font-family: var(--mono); font-size: 28px; font-weight: 700; line-height: 1; }
+  .counter-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-top: 4px; }
+  .c-total   .counter-num { color: var(--text-bright); }
+  .c-present .counter-num { color: #14c462; }
+  .c-qto     .counter-num { color: #e09a00; }
+  .c-absent  .counter-num { color: #c42b2b; }
+
+  /* ── PLANTÃO PANEL ── */
+  .plantao-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    max-width: 700px;
+  }
+  .plantao-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    cursor: pointer;
+    user-select: none;
+    gap: 12px;
+  }
+  .plantao-header:hover { background: #181c28; }
+  .plantao-badge-wrap { display: flex; align-items: center; gap: 10px; flex: 1; flex-wrap: wrap; }
+  .plantao-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+  .plantao-badge {
+    font-family: var(--mono); font-size: 14px; font-weight: 700;
+    padding: 3px 10px; border-radius: 4px; letter-spacing: 2px;
+    background: #0a1f40; border: 1px solid var(--accent); color: var(--accent2);
+  }
+  .plantao-refeicao {
+    font-family: var(--mono); font-size: 11px; color: #e09a00; letter-spacing: 1px;
+  }
+  .plantao-toggle {
+    font-family: var(--mono); font-size: 14px; color: var(--text-dim);
+    transition: transform 0.2s;
+  }
+  .plantao-toggle.open { transform: rotate(180deg); }
+  .plantao-body {
+    display: none;
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .plantao-body.open { display: block; }
+
+  .plantao-section-title {
+    font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-dim); margin: 10px 0 6px;
+  }
+  .plantao-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px;
+  }
+  .plantao-aluno {
+    background: #0a1f40; border: 1px solid #1a3a6a; border-radius: 5px;
+    padding: 6px 10px; font-family: var(--mono); font-size: 13px; color: var(--accent2);
+  }
+  .plantao-aluno span {
+    color: #00d4ff;
+    font-size: 13px;
+    font-weight: 700;
+    margin-right: 5px;
+    text-shadow: 0 0 8px rgba(0,212,255,0.85), 0 0 18px rgba(0,212,255,0.45);
+  }
+
+  .plantao-refeicoes-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
+  }
+  .ref-card {
+    border-radius: 5px; padding: 8px 10px; border: 1px solid;
+    font-size: 12px; font-weight: 700;
+  }
+  .ref-card.atual  { border-color: #e09a00; background: #1f1600; }
+  .ref-card.normal { border-color: #2a3a5a; background: #0d1525; }
+  .ref-card-hora  { font-family: var(--mono); font-size: 15px; color: var(--text-bright); }
+  .ref-card-nome  { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #8ab0e0; margin-top: 3px; }
+  .ref-card-equipe { font-family: var(--mono); font-size: 14px; margin-top: 4px; }
+  .ref-card.atual  .ref-card-equipe { color: #e09a00; }
+  .ref-card.normal .ref-card-equipe { color: var(--accent2); }
+  .ref-card-obs   { font-size: 10px; color: #7a9ac0; margin-top: 3px; font-style: italic; }
+
+  /* CLASSROOM */
+  .classroom-wrapper { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .biro {
+    background: #1a0a2e; border: 2px solid #7b3fbe; border-radius: 12px;
+    width: 140px; height: 36px; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: #7b3fbe; margin-bottom: 32px;
+  }
+  .room-row { display: flex; gap: 0; width: 100%; max-width: 700px; align-items: flex-start; }
+  .desks-area { flex: 1; display: flex; flex-direction: row; gap: 6px; }
+  .col { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+
+  /* DESK */
+  .desk {
+    background: var(--present-bg); border: 1px solid var(--present-border);
+    border-radius: 6px; padding: 5px 4px 4px; cursor: pointer;
+    transition: all 0.12s ease; position: relative; user-select: none;
+    min-height: 68px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .desk:hover { filter: brightness(1.2); }
+  .desk:active { transform: scale(0.96); }
+  .desk.qto    { background: var(--qto-bg);    border-color: var(--qto-border); }
+  .desk.absent { background: var(--absent-bg); border-color: var(--absent-border); }
+  .desk.xerife-seat { background: var(--xerife-bg); border-color: var(--xerife-border); cursor: default; }
+  .desk.plantao-highlight { box-shadow: 0 0 0 2px #e09a00; }
+
+  .desk-seatnum { font-family: var(--mono); font-size: 8px; color: var(--text-dim); }
+  .desk-nr { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent2); line-height: 1; }
+  .desk-name {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3px; color: var(--text-bright);
+    text-transform: uppercase; line-height: 1.2; word-break: break-word; margin-top: 2px;
+  }
+  .desk-status { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+  .desk          .desk-status { color: #14c462; }
+  .desk.qto      .desk-status { color: #e09a00; }
+  .desk.absent   .desk-status { color: #c42b2b; }
+  .desk.xerife-seat .desk-status { color: var(--accent); font-size: 8px; }
+  .desk-time { font-family: var(--mono); font-size: 8px; color: var(--text-dim); }
+  .desk-plantao-dot {
+    position: absolute; top: 4px; right: 4px;
+    width: 6px; height: 6px; border-radius: 50%; background: #e09a00;
+    display: none;
+  }
+  .desk.plantao-highlight .desk-plantao-dot { display: block; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 100; justify-content: center; align-items: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 22px; width: 310px; max-width: 95vw; }
+  .modal-title { font-size: 13px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; color: var(--text-bright); margin-bottom: 2px; }
+  .modal-name  { font-family: var(--mono); font-size: 12px; color: var(--accent2); margin-bottom: 14px; }
+  .modal-plantao-badge { font-family: var(--mono); font-size: 11px; color: #e09a00; background: #1f1600; border: 1px solid #e09a00; border-radius: 4px; padding: 2px 7px; display: inline-block; margin-bottom: 12px; }
+  .modal-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .modal-btn { border: none; border-radius: 6px; padding: 10px 4px; font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: opacity 0.12s; }
+  .modal-btn:hover { opacity: 0.82; }
+  .btn-present { background: var(--present-border); color: #fff; }
+  .btn-qto     { background: #e09a00; color: #000; }
+  .btn-absent  { background: #c42b2b; color: #fff; }
+  .modal-obs-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 5px; }
+  .modal-obs { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text-bright); font-family: var(--mono); font-size: 11px; padding: 7px; border-radius: 5px; outline: none; resize: none; height: 52px; margin-bottom: 10px; }
+  .modal-obs:focus { border-color: var(--accent); }
+  .modal-footer { display: flex; justify-content: space-between; gap: 8px; }
+  .modal-cancel { background: var(--border); color: var(--text-dim); border: none; border-radius: 6px; padding: 8px 14px; font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; flex: 1; }
+  .modal-save   { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; flex: 2; }
+  .modal-save:hover { opacity: 0.85; }
+
+  /* LOG */
+  .log-section { margin-top: 18px; max-width: 700px; width: 100%; }
+  .log-title { font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+  .log-list { list-style: none; display: flex; flex-direction: column; gap: 3px; max-height: 160px; overflow-y: auto; }
+  .log-list::-webkit-scrollbar { width: 3px; }
+  .log-list::-webkit-scrollbar-thumb { background: var(--border); }
+  .log-item { font-family: var(--mono); font-size: 11px; display: flex; gap: 10px; align-items: baseline; }
+  .log-time { color: var(--accent2); flex-shrink: 0; }
+  .log-text { color: var(--text); }
+  .log-obs  { color: var(--text-dim); font-size: 10px; }
+  .reset-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 6px 14px; border-radius: 4px; cursor: pointer; margin-top: 12px; }
+  .reset-btn:hover { border-color: #c42b2b; color: #c42b2b; }
+
+  /* ── ESTADO MAIOR PANEL ── */
+  .em-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; overflow: hidden; max-width: 700px; }
+  .em-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; user-select: none; gap: 12px; }
+  .em-header:hover { background: #181c28; }
+  .em-header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .em-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+  .em-current { font-family: var(--mono); font-size: 13px; color: var(--accent2); }
+  .em-body { display: none; padding: 12px 14px 14px; border-top: 1px solid var(--border); }
+  .em-body.open { display: block; }
+  .em-select-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .em-select { background: var(--bg); border: 1px solid var(--border); color: var(--text-bright); font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 4px; outline: none; flex: 1; min-width: 180px; }
+  .em-select:focus { border-color: var(--accent); }
+  .em-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+  .em-card { border-radius: 6px; padding: 8px 10px; border: 1px solid; display: flex; flex-direction: column; gap: 2px; }
+  .em-card.xerife { background: #001f4d; border-color: var(--accent); }
+  .em-card.sub    { background: #0a1f10; border-color: #14a352; }
+  .em-card.p1     { background: #1a1000; border-color: #c08000; }
+  .em-card.p3     { background: #1a0a2e; border-color: #7b3fbe; }
+  .em-card.p4     { background: #1a0a0a; border-color: #c42b2b; }
+  .em-card-role { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+  .em-card.xerife .em-card-role { color: var(--accent); }
+  .em-card.sub    .em-card-role { color: #14c462; }
+  .em-card.p1     .em-card-role { color: #e09a00; }
+  .em-card.p3     .em-card-role { color: #9255e8; }
+  .em-card.p4     .em-card-role { color: #c42b2b; }
+  .em-card-nr { font-family: var(--mono); font-size: 16px; font-weight: 700; line-height: 1; text-shadow: 0 0 10px currentColor; }
+  .em-card.xerife .em-card-nr { color: var(--accent2); }
+  .em-card.sub    .em-card-nr { color: #14c462; }
+  .em-card.p1     .em-card-nr { color: #e09a00; }
+  .em-card.p3     .em-card-nr { color: #9255e8; }
+  .em-card.p4     .em-card-nr { color: #c42b2b; }
+  .em-card-name { font-size: 10px; font-weight: 700; color: var(--text-bright); text-transform: uppercase; line-height: 1.2; margin-top: 2px; }
+
+  /* ── REGISTRO DE ENVIOS ── */
+  .envio-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; overflow: hidden; max-width: 700px; }
+  .envio-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; user-select: none; gap: 12px; }
+  .envio-header:hover { background: #181c28; }
+  .envio-summary { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+  .envio-body { display: none; padding: 12px 14px 14px; border-top: 1px solid var(--border); }
+  .envio-body.open { display: block; }
+  .envio-turno-block { margin-bottom: 14px; }
+  .envio-turno-title { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+  .envio-checks { display: flex; flex-direction: column; gap: 6px; }
+  .envio-check-row { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; cursor: pointer; transition: all 0.12s; }
+  .envio-check-row:hover { border-color: var(--accent); }
+  .envio-check-row.done { border-color: #14a352; background: #0a2918; }
+  .envio-check-box { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--border); background: var(--panel); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.12s; }
+  .envio-check-row.done .envio-check-box { border-color: #14a352; background: #14a352; color: #fff; }
+  .envio-check-label { font-size: 13px; font-weight: 700; letter-spacing: 0.5px; color: var(--text); flex: 1; }
+  .envio-check-row.done .envio-check-label { color: #14c462; }
+  .envio-check-time { font-family: var(--mono); font-size: 11px; color: var(--text-dim); flex-shrink: 0; }
+  .envio-check-row.done .envio-check-time { color: #14c462; }
+  .envio-reset { background: transparent; border: 1px solid var(--border); color: var(--text-dim); font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 5px 12px; border-radius: 4px; cursor: pointer; margin-top: 10px; }
+  .envio-reset:hover { border-color: #e09a00; color: #e09a00; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="title-main">5º PEL · 2ª CIA · CFO-2026</div>
+    <div class="title-sub">CONTROLE DE SALA DE INSTRUÇÃO · T3 · TURMA 17</div>
+  </div>
+  <div>
+    <div class="clock-block" id="clock">--:--:--</div>
+    <div class="clock-date" id="clockdate"></div>
+  </div>
+</header>
+
+<div class="controls">
+  <span class="meta-label">Turno</span>
+  <select class="meta-input" id="turno" style="width:110px">
+    <option>MANHÃ</option><option>TARDE</option><option>NOITE</option>
+  </select>
+  <span class="meta-label">Disciplina</span>
+  <input class="meta-input" id="disciplina" type="text" placeholder="ex: GLOFP" style="width:160px">
+  <span class="meta-label">Instrutor</span>
+  <input class="meta-input" id="instrutor" type="text" placeholder="Ten. ..." style="width:155px">
+</div>
+
+<!-- ESTADO MAIOR PANEL -->
+<div class="em-panel" style="max-width:700px">
+  <div class="em-header" onclick="toggleEM()">
+    <div class="em-header-left">
+      <span class="em-label">Estado Maior</span>
+      <span class="em-current" id="em-current">selecione o xerife</span>
+    </div>
+    <span class="plantao-toggle" id="em-toggle">▼</span>
+  </div>
+  <div class="em-body" id="em-body">
+    <div class="em-select-row">
+      <span class="em-label" style="flex-shrink:0">Xerife da semana</span>
+      <select class="em-select" id="em-select" onchange="renderEM()">
+        <option value="">— selecionar —</option>
+      </select>
+    </div>
+    <div class="em-cards" id="em-cards"></div>
+  </div>
+</div>
+
+<!-- PLANTÃO PANEL -->
+<div class="plantao-panel" style="max-width:700px">
+  <div class="plantao-header" onclick="togglePlantao()">
+    <div class="plantao-badge-wrap">
+      <span class="plantao-label">Plantão ativo</span>
+      <span class="plantao-badge" id="plantao-badge">—</span>
+      <span class="plantao-refeicao" id="plantao-ref-summary"></span>
+    </div>
+    <span class="plantao-toggle" id="plantao-toggle">▼</span>
+  </div>
+  <div class="plantao-body" id="plantao-body">
+    <div class="plantao-section-title">Alunos do 5º PEL neste plantão</div>
+    <div class="plantao-grid" id="plantao-alunos"></div>
+    <div class="plantao-section-title" style="margin-top:14px">Refeições — equipe de plantão por horário</div>
+    <div class="plantao-refeicoes-grid" id="plantao-refeicoes"></div>
+    <div class="plantao-section-title" style="margin-top:14px">Formatura do Recolher (21h)</div>
+    <div style="font-family:var(--mono);font-size:12px;color:#8ab0e0;margin-top:4px;" id="plantao-recolher"></div>
+  </div>
+</div>
+
+<div class="counters">
+  <div class="counter c-total">  <span class="counter-num" id="cnt-total">31</span>   <span class="counter-label">Efetivo</span> </div>
+  <div class="counter c-present"><span class="counter-num" id="cnt-present">31</span>  <span class="counter-label">Presentes</span></div>
+  <div class="counter c-qto">    <span class="counter-num" id="cnt-qto">0</span>       <span class="counter-label">QTO</span></div>
+  <div class="counter c-absent"> <span class="counter-num" id="cnt-absent">0</span>    <span class="counter-label">Ausentes</span></div>
+</div>
+
+<div class="classroom-wrapper">
+  <div class="biro">BIRÔ</div>
+  <div class="room-row" id="room"></div>
+  <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-top:8px;">← fundo da sala</div>
+</div>
+
+<!-- REGISTRO DE ENVIOS -->
+<div class="envio-panel" style="max-width:700px;margin-top:18px;">
+  <div class="envio-header" onclick="toggleEnvio()">
+    <div class="em-header-left">
+      <span class="em-label">Registro de Envios ao Grupo</span>
+      <span class="envio-summary" id="envio-summary"></span>
+    </div>
+    <span class="plantao-toggle" id="envio-toggle">▼</span>
+  </div>
+  <div class="envio-body" id="envio-body">
+    <div id="envio-turnos"></div>
+    <button class="envio-reset" onclick="resetEnvios()">↺ Limpar envios do dia</button>
+  </div>
+</div>
+
+<div class="classroom-wrapper">
+  <div class="log-section">
+    <div class="log-title">Registro de Ocorrências</div>
+    <ul class="log-list" id="log-list"></ul>
+    <button class="reset-btn" onclick="resetAll()">↺ Reiniciar Sessão</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-name" id="modal-name"></div>
+    <div id="modal-plantao-wrap"></div>
+    <div class="modal-buttons">
+      <button class="modal-btn btn-present" onclick="pickStatus('present')">✓ Presente</button>
+      <button class="modal-btn btn-qto"     onclick="pickStatus('qto')">⏱ QTO</button>
+      <button class="modal-btn btn-absent"  onclick="pickStatus('absent')">✕ Ausente</button>
+    </div>
+    <div class="modal-obs-label">Observação (opcional)</div>
+    <textarea class="modal-obs" id="modal-obs" placeholder="PASSE / DOAÇÃO / REUNIÃO / LTS ..."></textarea>
+    <div class="modal-footer">
+      <button class="modal-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="modal-save"   onclick="saveModal()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// LAYOUT DAS MESAS — conforme desenho
+// col0 = direita (entrada), col4 = esquerda
+// ═══════════════════════════════════════════════════════════
+const COLUMNS = [
+  [ // col0 — direita / entrada
+    { nr: null, name: 'XERIFE', xerife: true },
+    { nr: 38,  name: 'JOHN ALVES' },
+    { nr: 80,  name: 'LUIZ OLIVEIRA' },
+    { nr: 110, name: 'WESLEY HENRIQUE' },
+    { nr: 141, name: 'RAMONN' },
+    { nr: 169, name: 'HYGO CESÁRIO' },
+    { nr: 188, name: 'ALBERTO' },
+  ],
+  [ // col1
+    { nr: 5,   name: 'GEORGE' },
+    { nr: 48,  name: 'LIMA' },
+    { nr: 82,  name: 'LEANDRO SILVA' },
+    { nr: 124, name: 'CECÍLIA' },
+    { nr: 150, name: 'GERALDO' },
+    { nr: 173, name: 'HÉVILA' },
+    { nr: 190, name: 'LARISSA ALCANTARA' },
+  ],
+  [ // col2
+    { nr: 11,  name: 'KALYNNE GOMES' },
+    { nr: 59,  name: 'ASSIS' },
+    { nr: 87,  name: 'BARRETO' },
+    { nr: 127, name: 'LOIOLA' },
+    { nr: 157, name: 'CARLOS LIMA' },
+    { nr: 178, name: 'GABRIEL SILVA' },
+  ],
+  [ // col3
+    { nr: 29,  name: 'LYSIA' },
+    { nr: 64,  name: 'EDUARDO' },
+    { nr: 96,  name: 'PATRÍCIA CORREIA' },
+    { nr: 136, name: 'RONIÉRISON BARROS' },
+    { nr: 161, name: 'FELIPE GOMES' },
+    { nr: 184, name: 'PAULO AZEVÊDO' },
+  ],
+  [ // col4 — esquerda
+    { nr: 33,  name: 'LUIZ VICENTE' },
+    { nr: 68,  name: 'AMAURI' },
+    { nr: 97,  name: 'ROBERTO CAVALCANTE' },
+    { nr: 138, name: 'JANAÍNA' },
+    { nr: 164, name: 'ROBSON MELO' },
+    { nr: 187, name: 'HERMESON FILHO' },
+  ],
+];
+
+// ═══════════════════════════════════════════════════════════
+// ESCALA DE PLANTÃO — junho 2026
+// Fonte: ESCALA_DE_PLANTÃO__LIMPEZA_E_ADJUNTO - JUNHO_ATUALIZADA.pdf
+// Plantões 7h→7h. Equipes: GOLF(G) HOTEL(H) INDIA(I) JULIETT(J) KILO(K) LIMA(L) MIKE(M) NOVEMBER(N)
+// ═══════════════════════════════════════════════════════════
+// Indexação: data no formato "YYYY-MM-DD" → equipe que ENTRA às 7h daquele dia
+// (ou seja, está de plantão das 7h desse dia até 7h do dia seguinte)
+const ESCALA_JUNHO = {
+  '2026-06-01': 'MIKE',
+  '2026-06-02': 'NOVEMBER',
+  '2026-06-03': 'GOLF',
+  '2026-06-04': 'HOTEL',
+  '2026-06-05': 'INDIA',
+  '2026-06-06': 'JULIETT',
+  '2026-06-07': 'KILO',
+  '2026-06-08': 'LIMA',
+  '2026-06-09': 'MIKE',
+  '2026-06-10': 'NOVEMBER',
+  '2026-06-11': 'GOLF',
+  '2026-06-12': 'HOTEL',
+  '2026-06-13': 'INDIA',
+  '2026-06-14': 'JULIETT',
+  '2026-06-15': 'KILO',
+  '2026-06-16': 'LIMA',
+  '2026-06-17': 'MIKE',
+  '2026-06-18': 'NOVEMBER',
+  '2026-06-19': 'GOLF',
+  '2026-06-20': 'HOTEL',
+  '2026-06-21': 'INDIA',
+  '2026-06-22': 'JULIETT',
+  '2026-06-23': 'KILO',
+  '2026-06-24': 'LIMA',
+  '2026-06-25': 'MIKE',
+  '2026-06-26': 'NOVEMBER',
+  '2026-06-27': 'GOLF',
+  '2026-06-28': 'HOTEL',
+  '2026-06-29': 'INDIA',
+  '2026-06-30': 'JULIETT',
+};
+
+// Alunos do 5º PEL por equipe (extraído do MAPA DE EQUIPES 7X1)
+const PEL5_POR_EQUIPE = {
+  GOLF:     [ {nr:80,  name:'LUIZ OLIVEIRA'}, {nr:184, name:'PAULO AZEVÊDO'} ],
+  HOTEL:    [],
+  INDIA:    [ {nr:38,  name:'JOHN ALVES'}, {nr:48,  name:'LIMA'}, {nr:59,  name:'ASSIS'},
+              {nr:124, name:'CECÍLIA'}, {nr:136, name:'RONIÉRISON BARROS'},
+              {nr:138, name:'JANAÍNA'}, {nr:157, name:'CARLOS LIMA'} ],
+  JULIETT:  [ {nr:11,  name:'KALYNNE GOMES'}, {nr:33,  name:'LUIZ VICENTE'},
+              {nr:82,  name:'LEANDRO SILVA'}, {nr:96,  name:'PATRÍCIA CORREIA'},
+              {nr:141, name:'RAMONN'}, {nr:150, name:'GERALDO'},
+              {nr:161, name:'FELIPE GOMES'}, {nr:173, name:'HÉVILA'},
+              {nr:190, name:'LARISSA ALCANTARA'} ],
+  KILO:     [ {nr:169, name:'HYGO CESÁRIO'}, {nr:188, name:'ALBERTO'} ],
+  LIMA:     [],
+  MIKE:     [ {nr:5,   name:'GEORGE'}, {nr:29,  name:'LYSIA'}, {nr:64,  name:'EDUARDO'},
+              {nr:68,  name:'AMAURI'}, {nr:87,  name:'BARRETO'},
+              {nr:97,  name:'ROBERTO CAVALCANTE'}, {nr:127, name:'LOIOLA'} ],
+  NOVEMBER: [ {nr:110, name:'WESLEY HENRIQUE'}, {nr:164, name:'ROBSON MELO'},
+              {nr:178, name:'GABRIEL SILVA'}, {nr:187, name:'HERMESON FILHO'} ],
+};
+
+// ─── Lógica de plantão ────────────────────────────────────
+// Refeições: café 05:30, almoço 11:40, janta 18:20, recolher 21:00
+// Café = SAINDO (plantão do dia anterior, que entrou ontem às 7h)
+// Almoço, janta, recolher = plantão ATUAL (entrou hoje às 7h)
+
+function dateKey(d) {
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+
+function prevDateKey(d) {
+  const prev = new Date(d);
+  prev.setDate(prev.getDate() - 1);
+  return dateKey(prev);
+}
+
+function getEquipeForDate(key) { return ESCALA_JUNHO[key] || null; }
+
+// Dado o momento atual, retorna objeto com todas as info de plantão relevantes
+function getPlantaoInfo(now) {
+  const h = now.getHours();
+  const key = dateKey(now);
+  const prevKey = prevDateKey(now);
+
+  const equipeAtual = getEquipeForDate(key);     // entrou às 7h hoje
+  const equipeSaindo = getEquipeForDate(prevKey); // entrou ontem às 7h, sai às 7h hoje
+
+  // plantão "ativo" para fins de instrução = quem está de serviço AGORA
+  // antes das 7h = equipeSaindo ainda está de plantão
+  // a partir das 7h = equipeAtual
+  const equipeNaHora = h < 7 ? equipeSaindo : equipeAtual;
+
+  // refeições do dia de instrução (manhã = provavelmente > 7h):
+  // café 05:30 → equipeSaindo (ou equipeAtual se já passou 7h, mas o café foi antes)
+  // almoço 11:40 → equipeAtual
+  // janta 18:20 → equipeAtual
+  // recolher 21h → equipeAtual
+
+  // resumo no badge — só indica se antes ou depois da troca das 7h
+  let refSummary = '';
+  if (h < 7) refSummary = `Café (~05:30) = ${equipeSaindo || '—'} [saindo]  |  demais = ${equipeAtual || '—'}`;
+  else        refSummary = `Almoço / Janta / Recolher = ${equipeAtual || '—'}`;
+
+  return {
+    equipeNaHora,
+    equipeAtual,
+    equipeSaindo,
+    alunosNaHora: PEL5_POR_EQUIPE[equipeNaHora] || [],
+    refSummary,
+    refeicoes: [
+      { hora: '05:30', nome: 'Café da Manhã', equipe: equipeSaindo, obs: 'plantão saindo', isCafe: true },
+      { hora: '11:40', nome: 'Almoço',        equipe: equipeAtual,  obs: 'plantão entrante' },
+      { hora: '18:20', nome: 'Janta',         equipe: equipeAtual,  obs: 'plantão entrante' },
+    ],
+    recolher: equipeAtual
+      ? `21:00 — Equipe ${equipeAtual} (${(PEL5_POR_EQUIPE[equipeAtual]||[]).map(a=>'Nº'+a.nr+' '+a.name).join(', ') || 'nenhum do 5ºPEL'})`
+      : '21:00 — equipe não mapeada',
+    key, prevKey,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════
+// ROSTER ORDENADO — para estado maior
+// ═══════════════════════════════════════════════════════════
+const ROSTER_SORTED = [
+  {nr:5,   name:'GEORGE'},
+  {nr:11,  name:'KALYNNE GOMES'},
+  {nr:29,  name:'LYSIA'},
+  {nr:33,  name:'LUIZ VICENTE'},
+  {nr:38,  name:'JOHN ALVES'},
+  {nr:48,  name:'LIMA'},
+  {nr:59,  name:'ASSIS'},
+  {nr:64,  name:'EDUARDO'},
+  {nr:68,  name:'AMAURI'},
+  {nr:80,  name:'LUIZ OLIVEIRA'},
+  {nr:82,  name:'LEANDRO SILVA'},
+  {nr:87,  name:'BARRETO'},
+  {nr:96,  name:'PATRÍCIA CORREIA'},
+  {nr:97,  name:'ROBERTO CAVALCANTE'},
+  {nr:110, name:'WESLEY HENRIQUE'},
+  {nr:124, name:'CECÍLIA'},
+  {nr:127, name:'LOIOLA'},
+  {nr:136, name:'RONIÉRISON BARROS'},
+  {nr:138, name:'JANAÍNA'},
+  {nr:141, name:'RAMONN'},
+  {nr:150, name:'GERALDO'},
+  {nr:157, name:'CARLOS LIMA'},
+  {nr:161, name:'FELIPE GOMES'},
+  {nr:164, name:'ROBSON MELO'},
+  {nr:169, name:'HYGO CESÁRIO'},
+  {nr:173, name:'HÉVILA'},
+  {nr:178, name:'GABRIEL SILVA'},
+  {nr:184, name:'PAULO AZEVÊDO'},
+  {nr:187, name:'HERMESON FILHO'},
+  {nr:188, name:'ALBERTO'},
+  {nr:190, name:'LARISSA ALCANTARA'},
+];
+
+const EM_ROLES = [
+  { key:'xerife', label:'XERIFE' },
+  { key:'sub',    label:'SUB-XERIFE' },
+  { key:'p1',     label:'P1' },
+  { key:'p3',     label:'P3' },
+  { key:'p4',     label:'P4' },
+];
+
+let emXerifeNr = null;
+
+function initEMSelect() {
+  const sel = document.getElementById('em-select');
+  ROSTER_SORTED.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a.nr;
+    opt.textContent = `Nº ${a.nr} — ${a.name}`;
+    sel.appendChild(opt);
+  });
+}
+
+function toggleEM() {
+  document.getElementById('em-body').classList.toggle('open');
+  document.getElementById('em-toggle').classList.toggle('open');
+}
+
+function renderEM() {
+  const sel = document.getElementById('em-select');
+  const nr = parseInt(sel.value);
+  if (!nr) {
+    document.getElementById('em-cards').innerHTML = '';
+    document.getElementById('em-current').textContent = 'selecione o xerife';
+    emXerifeNr = null;
+    return;
+  }
+  emXerifeNr = nr;
+  const idx = ROSTER_SORTED.findIndex(a => a.nr === nr);
+  const cards = document.getElementById('em-cards');
+  const current = document.getElementById('em-current');
+
+  // Pega xerife + 4 seguintes (circular)
+  const members = EM_ROLES.map((role, i) => {
+    const member = ROSTER_SORTED[(idx + i) % ROSTER_SORTED.length];
+    return { role, member };
+  });
+
+  current.textContent = `Xerife: Nº ${nr} — ${ROSTER_SORTED[idx].name}`;
+
+  cards.innerHTML = members.map(({role, member}) => `
+    <div class="em-card ${role.key}">
+      <div class="em-card-role">${role.label}</div>
+      <div class="em-card-nr">Nº ${member.nr}</div>
+      <div class="em-card-name">${member.name}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// REGISTRO DE ENVIOS
+// ═══════════════════════════════════════════════════════════
+const TURNOS = ['MANHÃ', 'TARDE', 'NOITE'];
+const CHECKS_POR_TURNO = [
+  { id: 'foto', label: '📷 Foto da instrução enviada' },
+  { id: 'ficha', label: '📋 Ficha de alteração enviada' },
+];
+
+// envioState[turno][checkId] = { done: bool, ts: string|null }
+const envioState = {};
+TURNOS.forEach(t => {
+  envioState[t] = {};
+  CHECKS_POR_TURNO.forEach(c => { envioState[t][c.id] = { done: false, ts: null }; });
+});
+
+function toggleEnvio() {
+  document.getElementById('envio-body').classList.toggle('open');
+  document.getElementById('envio-toggle').classList.toggle('open');
+}
+
+function renderEnvios() {
+  const container = document.getElementById('envio-turnos');
+  container.innerHTML = '';
+  TURNOS.forEach(turno => {
+    const block = document.createElement('div');
+    block.className = 'envio-turno-block';
+    block.innerHTML = `<div class="envio-turno-title">Turno: ${turno}</div>`;
+    const checksDiv = document.createElement('div');
+    checksDiv.className = 'envio-checks';
+    CHECKS_POR_TURNO.forEach(check => {
+      const s = envioState[turno][check.id];
+      const row = document.createElement('div');
+      row.className = `envio-check-row${s.done ? ' done' : ''}`;
+      row.innerHTML = `
+        <div class="envio-check-box">${s.done ? '✓' : ''}</div>
+        <span class="envio-check-label">${check.label}</span>
+        <span class="envio-check-time">${s.ts || ''}</span>
+      `;
+      row.addEventListener('click', () => toggleEnvioCheck(turno, check.id));
+      checksDiv.appendChild(row);
+    });
+    block.appendChild(checksDiv);
+    container.appendChild(block);
+  });
+  updateEnvioSummary();
+}
+
+function toggleEnvioCheck(turno, checkId) {
+  const s = envioState[turno][checkId];
+  s.done = !s.done;
+  if (s.done) {
+    const now = new Date();
+    const p = n => String(n).padStart(2,'0');
+    s.ts = `${p(now.getHours())}:${p(now.getMinutes())}`;
+  } else {
+    s.ts = null;
+  }
+  renderEnvios();
+}
+
+function updateEnvioSummary() {
+  let total = 0, done = 0;
+  TURNOS.forEach(t => CHECKS_POR_TURNO.forEach(c => {
+    total++;
+    if (envioState[t][c.id].done) done++;
+  }));
+  document.getElementById('envio-summary').textContent =
+    done === total ? `✓ ${done}/${total} enviados` : `${done}/${total} enviados`;
+  document.getElementById('envio-summary').style.color = done === total ? '#14c462' : 'var(--text-dim)';
+}
+
+function resetEnvios() {
+  if (!confirm('Limpar todos os registros de envio?')) return;
+  TURNOS.forEach(t => CHECKS_POR_TURNO.forEach(c => {
+    envioState[t][c.id] = { done: false, ts: null };
+  }));
+  renderEnvios();
+}
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const state = {};
+function getState(key) { return state[key] || { status: 'present', obs: '', ts: null }; }
+function allSeats() {
+  const s = [];
+  COLUMNS.forEach((col, ci) => col.forEach((_, ri) => { if (!COLUMNS[ci][ri].xerife) s.push(`${ci}-${ri}`); }));
+  return s;
+}
+
+// ═══════════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════════
+let lastDateKey = null;
+function updateClock() {
+  const now = new Date();
+  const p = n => String(n).padStart(2,'0');
+  document.getElementById('clock').textContent =
+    `${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+  const dk = dateKey(now);
+  const dias = ['DOM','SEG','TER','QUA','QUI','SEX','SAB'];
+  document.getElementById('clockdate').textContent =
+    `${dias[now.getDay()]} ${p(now.getDate())}/${p(now.getMonth()+1)}/${now.getFullYear()}`;
+  // atualiza painel de plantão a cada minuto ou troca de dia
+  if (dk !== lastDateKey || now.getSeconds() === 0) {
+    lastDateKey = dk;
+    renderPlantaoPanel(now);
+    renderGrid(now); // atualiza dots de plantão
+  }
+}
+setInterval(updateClock, 1000);
+
+// ═══════════════════════════════════════════════════════════
+// PLANTÃO PANEL
+// ═══════════════════════════════════════════════════════════
+function togglePlantao() {
+  const body = document.getElementById('plantao-body');
+  const tog  = document.getElementById('plantao-toggle');
+  body.classList.toggle('open');
+  tog.classList.toggle('open');
+}
+
+function renderPlantaoPanel(now) {
+  const info = getPlantaoInfo(now);
+
+  document.getElementById('plantao-badge').textContent = info.equipeNaHora || '—';
+  document.getElementById('plantao-ref-summary').textContent = info.refSummary;
+
+  // alunos
+  const alunosDiv = document.getElementById('plantao-alunos');
+  if (!info.equipeNaHora || !PEL5_POR_EQUIPE[info.equipeNaHora] || PEL5_POR_EQUIPE[info.equipeNaHora].length === 0) {
+    alunosDiv.innerHTML = '<span style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">Nenhum aluno do 5ºPEL nesta equipe.</span>';
+  } else {
+    alunosDiv.innerHTML = info.alunosNaHora
+      .map(a => `<div class="plantao-aluno"><span>Nº${a.nr}</span>${a.name}</div>`).join('');
+  }
+
+  // refeições — horários são aproximados, sem destaque automático
+  const refDiv = document.getElementById('plantao-refeicoes');
+  refDiv.innerHTML = info.refeicoes.map((r) => {
+    const alunos5pel = r.equipe ? (PEL5_POR_EQUIPE[r.equipe]||[]) : [];
+    const alunosStr = alunos5pel.length ? alunos5pel.map(a=>'Nº'+a.nr).join(' / ') : 'nenhum do 5ºPEL';
+    return `<div class="ref-card normal">
+      <div class="ref-card-hora">~${r.hora}</div>
+      <div class="ref-card-nome">${r.nome}</div>
+      <div class="ref-card-equipe">${r.equipe || '—'}</div>
+      <div class="ref-card-obs">${r.obs}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:#5ad0ff;margin-top:3px;text-shadow:0 0 6px rgba(90,208,255,0.5)">${alunosStr}</div>
+    </div>`;
+  }).join('') + `<div style="grid-column:1/-1;font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-top:4px;">⚠ Horários aproximados — confirmar com Od/Aux no local</div>`;
+
+  // recolher
+  document.getElementById('plantao-recolher').textContent = info.recolher;
+}
+
+// ═══════════════════════════════════════════════════════════
+// GRID
+// ═══════════════════════════════════════════════════════════
+function getPlantaoNrs(now) {
+  const info = getPlantaoInfo(now);
+  return new Set((info.alunosNaHora || []).map(a => a.nr));
+}
+
+function renderGrid(now) {
+  const room = document.getElementById('room');
+  room.innerHTML = '';
+  const plantaoNrs = getPlantaoNrs(now || new Date());
+  const desksDiv = document.createElement('div');
+  desksDiv.className = 'desks-area';
+
+  for (let ci = COLUMNS.length - 1; ci >= 0; ci--) {
+    const col = COLUMNS[ci];
+    const colDiv = document.createElement('div');
+    colDiv.className = 'col';
+
+    col.forEach((student, ri) => {
+      const key = `${ci}-${ri}`;
+      const st = getState(key);
+      const desk = document.createElement('div');
+
+      if (student.xerife) {
+        desk.className = 'desk xerife-seat';
+        desk.innerHTML = `
+          <div class="desk-seatnum">CADEIRA</div>
+          <div class="desk-nr" style="font-size:11px;color:var(--accent)">XERIFE</div>
+          <div class="desk-name" style="color:var(--accent);font-size:8px">DA SEMANA</div>
+          <div class="desk-status">XERIFE</div>`;
+      } else {
+        const isPlantao = plantaoNrs.has(student.nr);
+        const cls = st.status === 'present' ? '' : st.status;
+        const statusLabel = { present:'PRESENTE', qto:'QTO', absent:'AUSENTE' }[st.status];
+        desk.className = `desk ${cls}${isPlantao ? ' plantao-highlight' : ''}`;
+        desk.dataset.key = key;
+        desk.innerHTML = `
+          <div class="desk-plantao-dot"></div>
+          <div class="desk-seatnum"></div>
+          <div class="desk-nr">Nº ${student.nr}</div>
+          <div class="desk-name">${student.name}</div>
+          <div class="desk-status">${statusLabel}</div>
+          ${st.ts ? `<div class="desk-time">${st.ts}</div>` : ''}`;
+        desk.addEventListener('click', () => openModal(ci, ri, student));
+      }
+      colDiv.appendChild(desk);
+    });
+    desksDiv.appendChild(colDiv);
+  }
+  room.appendChild(desksDiv);
+  updateCounters();
+}
+
+function updateCounters() {
+  let present=0, qto=0, absent=0;
+  allSeats().forEach(k => {
+    const s = getState(k).status;
+    if (s==='present') present++;
+    else if (s==='qto') qto++;
+    else if (s==='absent') absent++;
+  });
+  document.getElementById('cnt-total').textContent = 31;
+  document.getElementById('cnt-present').textContent = present;
+  document.getElementById('cnt-qto').textContent = qto;
+  document.getElementById('cnt-absent').textContent = absent;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════
+let activeKey = null, pendingStatus = null;
+
+function openModal(ci, ri, student) {
+  activeKey = `${ci}-${ri}`;
+  const st = getState(activeKey);
+  pendingStatus = st.status;
+  document.getElementById('modal-title').textContent = `Nº ${student.nr}`;
+  document.getElementById('modal-name').textContent = student.name;
+  document.getElementById('modal-obs').value = st.obs || '';
+  // plantão badge no modal
+  const info = getPlantaoInfo(new Date());
+  const isPlantao = (info.alunosNaHora||[]).some(a => a.nr === student.nr);
+  const wrap = document.getElementById('modal-plantao-wrap');
+  wrap.innerHTML = isPlantao
+    ? `<div class="modal-plantao-badge">⬡ PLANTÃO ${info.equipeNaHora}</div>`
+    : '';
+  highlightBtn(pendingStatus);
+  document.getElementById('modal').classList.add('open');
+}
+function highlightBtn(status) {
+  pendingStatus = status;
+  document.querySelectorAll('.modal-btn').forEach(b => b.style.opacity='0.45');
+  const map = { present:'.btn-present', qto:'.btn-qto', absent:'.btn-absent' };
+  if (map[status]) document.querySelector(map[status]).style.opacity='1';
+}
+function pickStatus(s) { highlightBtn(s); }
+function saveModal() {
+  if (!activeKey || !pendingStatus) return;
+  const now = new Date();
+  const p = n => String(n).padStart(2,'0');
+  const ts = `${p(now.getHours())}:${p(now.getMinutes())}`;
+  const obs = document.getElementById('modal-obs').value.trim();
+  const prev = getState(activeKey).status;
+  state[activeKey] = { status: pendingStatus, obs, ts };
+  if (pendingStatus !== prev) addLog(activeKey, pendingStatus, ts, obs);
+  closeModal();
+  renderGrid(now);
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  activeKey = null; pendingStatus = null;
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOG
+// ═══════════════════════════════════════════════════════════
+const logEntries = [];
+function findStudent(key) { const [ci,ri]=key.split('-').map(Number); return COLUMNS[ci][ri]; }
+function addLog(key, status, ts, obs) {
+  const s = findStudent(key);
+  const labels = { present:'PRESENTE', qto:'QTO', absent:'AUSENTE' };
+  logEntries.unshift({ ts, text:`Nº ${s.nr} ${s.name} → ${labels[status]}`, obs });
+  renderLog();
+}
+function renderLog() {
+  const ul = document.getElementById('log-list');
+  ul.innerHTML = '';
+  logEntries.forEach(e => {
+    const li = document.createElement('li');
+    li.className = 'log-item';
+    li.innerHTML = `<span class="log-time">${e.ts}</span><span class="log-text">${e.text}</span>${e.obs?`<span class="log-obs">[${e.obs}]</span>`:''}`;
+    ul.appendChild(li);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// RESET
+// ═══════════════════════════════════════════════════════════
+function resetAll() {
+  if (!confirm('Reiniciar todos os status?')) return;
+  Object.keys(state).forEach(k => delete state[k]);
+  logEntries.length = 0;
+  renderLog();
+  renderGrid(new Date());
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+initEMSelect();
+renderEnvios();
+updateClock();
+renderGrid(new Date());
+</script>
+  <!-- ASSINATURA -->
+  <div style="
+    max-width:700px;
+    margin: 28px auto 8px;
+    text-align: right;
+    border-top: 1px solid #1e2330;
+    padding-top: 10px;
+  ">
+    <div style="
+      font-family:'Share Tech Mono',monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #1a6cff;
+      text-shadow: 0 0 8px rgba(26,108,255,0.5);
+      line-height: 1.7;
+    ">DTEC<br>DAG · CFO 2026</div>
+  </div>
+
+</body>
+</html>
